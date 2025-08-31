@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="3e4f0865-f792-4cf8-9e32-a0052dcb8fe5" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<os:object-store name="Object_store" doc:name="Object store" doc:id="a859a6a1-3b03-48be-ad83-8cd08b32b5ae" persistent="false" />
+	<flow name="object-store-demoFlow" doc:id="4ffb425e-7161-4905-9b2c-2ed20111c6cb" >
+		<http:listener doc:name="Listener" doc:id="569440d8-6c3a-4162-91f2-ba105a159a7e" config-ref="HTTP_Listener_config" path="/store" allowedMethods="POST"/>
+		<os:store doc:name="Store" doc:id="6b1f918a-3dc1-45b1-8eaf-16b0f4f76a9f" key="#[attributes.queryParams.osKey]" objectStore="Object_store">
+			<os:value ><![CDATA[#[attributes.queryParams.osValue]]]></os:value>
+		</os:store>
+		<ee:transform doc:name="Transform Message" doc:id="fa03605e-21fe-4704-bab1-1c4743f9d6fe" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"Message":((attributes.queryParams.osKey default "Key") 
+    ++ " is stored in Object Store with value " ++ 
+ (attributes.queryParams.osValue default "Value"))
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="object-store-demoFlow1" doc:id="48e220cd-e9eb-4aee-86f5-8e0ff0f04463" >
+		<http:listener doc:name="Listener" doc:id="ddcacfba-c3a7-4820-8722-68e413efe05d" config-ref="HTTP_Listener_config" path="/retrieve" allowedMethods="GET"/>
+		<os:retrieve doc:name="Retrieve" doc:id="2c6a5b4e-1aea-454b-ba59-f5f164cc8652" key="#[attributes.queryParams.osKey]" objectStore="Object_store">
+			<os:default-value ><![CDATA[No Such Key available in the ObjectStore]]></os:default-value>
+		</os:retrieve>
+	</flow>
+</mule>
